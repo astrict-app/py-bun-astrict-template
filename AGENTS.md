@@ -1,0 +1,9 @@
+# Agent instructions
+
+Read `README.md` before making changes. This template contains a FastAPI API (`backend/app`), PostgreSQL migrations (`backend/migrations`), S3 adapter, Vue/Vite/Bun frontend (`frontend`), Astrict deployment manifest (`astrict.yaml`), and application permissions (`access.yaml`).
+
+- Keep domain rules, service operations, API routes and infrastructure adapters separate.
+- Trust Astrict identity headers only behind its private gateway. Enforce permissions and record ownership server-side. Preserve same-origin checks on state-changing browser requests.
+- Never put secrets in frontend code, Vite variables, logs, Git, or Docker build arguments. Keep images environment-neutral.
+- Use additive, rollback-compatible database migrations. Never edit an applied migration.
+- Run `python -m pytest` in `backend`, `bun run build` in `frontend`, and `astrict validate --offline` at the root. Run connected tests against a dedicated Development project when possible.

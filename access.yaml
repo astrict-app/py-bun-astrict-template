@@ -1,0 +1,17 @@
+permissions:
+  - key: app.users.manage
+    description: Assign application roles to project members
+  - key: app.example.read
+    description: Use the example application
+roles:
+  - key: app-admin
+    name: Application administrator
+    permissions:
+      - app.users.manage
+      - app.example.read
+  - key: app-member
+    name: Application member
+    permissions:
+      - app.example.read
+    assignable_by:
+      - app.users.manage
