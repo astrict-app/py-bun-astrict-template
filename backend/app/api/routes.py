@@ -1,10 +1,11 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel, Field
 from app.api.security import current_user, require, same_origin
 from app.domain.identity import Identity
 from app.services.access import assign_role
+from app.services.current_user import CurrentUser, get_current_user
 
 router = APIRouter(prefix="/api")
 
@@ -14,9 +15,10 @@ def health():
     return {"ok": True}
 
 
-@router.get("/me")
-def me(user: Identity = Depends(current_user)):
-    return {"user_id": str(user.user_id)}
+@router.get("/me", response_model=CurrentUser)
+async def me(response: Response, user: Identity = Depends(current_user)):
+    response.headers["Cache-Control"] = "no-store"
+    return await get_current_user(user)
 
 
 class RoleAssignment(BaseModel):

@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { Button } from '@/components/ui/button'
+import UserAvatar from '@/components/UserAvatar.vue'
+import { useCurrentUser } from '@/composables/useCurrentUser'
 import { api } from '@/lib/api'
 
 const status = ref('Checking connection…')
-const user = ref('')
+const { user, loading, error, refreshUser } = useCurrentUser()
 async function refresh() {
   status.value = 'Checking connection…'
   try {
     const result = await api<{ok: boolean}>('/api/health')
     status.value = result.ok ? 'API connected' : 'API unavailable'
-    try { user.value = (await api<{user_id: string}>('/api/me')).user_id } catch { user.value = '' }
   } catch { status.value = 'API unavailable. Check the service and try again.' }
 }
 onMounted(refresh)
@@ -20,7 +21,15 @@ onMounted(refresh)
   <main class="mx-auto flex min-h-screen max-w-5xl flex-col px-6 py-10 sm:px-10">
     <header class="flex items-center justify-between border-b border-border pb-6">
       <span class="text-sm font-semibold tracking-wide">ASTRICT / STARTER</span>
-      <span class="text-sm text-muted-foreground">Development workspace</span>
+      <div class="flex items-center gap-3">
+        <div class="text-right text-sm leading-5" aria-live="polite">
+          <p class="font-medium">{{ user?.name || 'Signed-in user' }}</p>
+          <p v-if="loading" class="text-muted-foreground">Loading profile…</p>
+          <button v-else-if="error" type="button" class="cursor-pointer text-muted-foreground underline underline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" @click="refreshUser">Retry profile</button>
+          <p v-else class="text-muted-foreground">Your account</p>
+        </div>
+        <UserAvatar :user="user" />
+      </div>
     </header>
     <section class="grid flex-1 content-center gap-8 py-16 md:grid-cols-2 md:items-center">
       <div class="flex flex-col items-start gap-5">
@@ -32,8 +41,7 @@ onMounted(refresh)
       <div class="rounded-lg border border-border bg-background p-6 shadow-sm">
         <p class="text-sm font-medium">Service status</p>
         <p class="mt-4 text-lg font-semibold" role="status">{{ status }}</p>
-        <p v-if="user" class="mt-3 break-all text-sm leading-6 text-muted-foreground">Signed in as {{ user }}</p>
-        <p v-else class="mt-3 text-sm leading-6 text-muted-foreground">Connect through the Astrict gateway to use your project identity.</p>
+        <p class="mt-3 text-sm leading-6 text-muted-foreground">Your app connects through the Astrict gateway.</p>
         <Button class="mt-6" variant="outline" @click="refresh">Check again</Button>
       </div>
     </section>

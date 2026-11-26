@@ -4,6 +4,7 @@ Read `README.md` before making changes. This template contains a FastAPI API (`b
 
 - Keep domain rules, service operations, API routes and infrastructure adapters separate.
 - Trust Astrict identity headers only behind its private gateway. Enforce permissions and record ownership server-side. Preserve same-origin checks on state-changing browser requests.
+- The frontend is private and requires sign-in. Always place the signed-in user's avatar in a logical, visible location, such as an app header or account menu. Use `useCurrentUser()` and `UserAvatar`; keep a graceful fallback when profile details are unavailable.
 - Never put secrets in frontend code, Vite variables, logs, Git, or Docker build arguments. Keep images environment-neutral.
 - Use additive, rollback-compatible database migrations. Never edit an applied migration.
 - Run `python -m pytest` in `backend`, `bun run build` in `frontend`, and `astrict validate --offline` at the root. Run connected tests against a dedicated Development project when possible.
