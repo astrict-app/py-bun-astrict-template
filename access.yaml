@@ -1,6 +1,6 @@
 permissions:
   - key: app.users.manage
-    description: Assign application roles to project members
+    description: Manage app members, invitations, and application roles within your Astrict authority
   - key: app.example.read
     description: Use the example application
 roles:
