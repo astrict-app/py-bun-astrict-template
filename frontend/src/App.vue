@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { Button } from '@/components/ui/button'
 import UserAvatar from '@/components/UserAvatar.vue'
+import MemberManagement from '@/components/MemberManagement.vue'
 import { useCurrentUser } from '@/composables/useCurrentUser'
 import { api } from '@/lib/api'
 
@@ -45,6 +46,7 @@ onMounted(refresh)
         <Button class="mt-6" variant="outline" @click="refresh">Check again</Button>
       </div>
     </section>
+    <MemberManagement />
     <footer class="border-t border-border pt-6 text-sm text-muted-foreground">Vue · FastAPI · Astrict</footer>
   </main>
 </template>

@@ -26,6 +26,20 @@ In Vue, call `getCurrentUser()` from `src/lib/current-user.ts`, or use `useCurre
 
 `access.yaml` defines `app.users.manage`, an admin role, and an assignable member role. On deployment Astrict activates this catalog. To test it in Development, publish the catalog as described in [app permissions](https://docs.astrict.dev/access/app-permissions), and assign the admin role to your test user. `POST /api/users/roles` assigns a permitted role to an **existing project member**, with an acting-user assertion. It does not invite users or grant project entry. Missing identity, permission, assertion, or an unavailable authorization service fails closed. The API rejects cross-origin browser writes; keep state-changing endpoints behind that check.
 
+### Add and invite people
+
+The starter's **People** component adds existing colleagues and external guests, sends activation invitations to new accounts, and lists and cancels pending invitations. It requires the delegated membership routes in Astrict's workload API. The browser calls only this app's `/api/users/` backend; workload credentials and user assertions remain on the server.
+
+Both permission layers must allow the action: the app backend requires `app.users.manage`, and Astrict requires an active **internal organization member** with `project.manage` for project membership. An external application administrator cannot invite people. The organization invitation option additionally requires `org.members.add` and authority to delegate baseline Organization Member membership. An app administrator role does not grant these Astrict permissions; assign them separately in the Console.
+
+An existing Astrict account is added immediately to the app and receives no activation email. A new account remains pending until acceptance. Project invitations grant baseline app entry without organization membership or application roles. Organization invitations grant only internal organization membership after acceptance; add the person to the app separately afterwards. Acceptance rechecks the inviter's current authority and internal membership.
+
+Reuse `backend/app/services/membership.py`, the routes in `backend/app/api/routes.py`, `frontend/src/lib/membership.ts`, and `MemberManagement.vue`. The component emits `completed` with `added`, `already_member`, or `invited`. For your own business-project links, use `user_id` only for active membership; retain `invitation_id` for pending recipients. Application roles are assigned separately through the existing role route after membership is active.
+
+The frontend creates one `Idempotency-Key` per submission and retains it after an ambiguous failure. Repeating that request replays the original result without sending a second invitation. Changing the recipient or membership type creates a new key. Capability flags control the interface; Astrict rechecks authority for every actual operation. Offline runs cannot send invitations. Connected Development can use a workload credential bound to the CLI user's live session.
+
+Project membership is shared across the project's environments: an authorized action in Development or staging also changes entry to the production app. Test with a dedicated project. Pending organization invitations are restricted to the originating app project and environment; project invitations are project-wide. See [members and invitations](https://docs.astrict.dev/access/invitations) for the API contract and verification steps.
+
 ## Develop
 
 Python 3.12 and Bun 1.3.4 are used by the template. In `backend/`, create a Python environment and install `requirements-dev.txt`, then run `python -m pytest`. To run the API outside the gateway, use `uvicorn app.main:app --reload` only in an isolated environment. In `frontend/`, run `bun install --frozen-lockfile`, `bun run dev`, and `bun run build`. Add shadcn-vue components with `bunx --bun shadcn-vue@latest add <component>`.

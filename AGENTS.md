@@ -4,6 +4,7 @@ Read `README.md` before making changes. This template contains a FastAPI API (`b
 
 - Keep domain rules, service operations, API routes and infrastructure adapters separate.
 - Trust Astrict identity headers only behind its private gateway. Enforce permissions and record ownership server-side. Preserve same-origin checks on state-changing browser requests.
+- Membership administration additionally requires an internal Astrict user with the relevant platform authority. Keep the backend workload adapter, retry keys, and `MemberManagement` capability checks when adapting the People flow. A pending invitation is not an active user or a business-project link. Assign app roles separately after membership is active.
 - The frontend is private and requires sign-in. Always place the signed-in user's avatar in a logical, visible location, such as an app header or account menu. Use `useCurrentUser()` and `UserAvatar`; keep a graceful fallback when profile details are unavailable.
 - Never put secrets in frontend code, Vite variables, logs, Git, or Docker build arguments. Keep images environment-neutral.
 - Use additive, rollback-compatible database migrations. Never edit an applied migration.
