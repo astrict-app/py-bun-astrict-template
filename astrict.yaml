@@ -19,6 +19,9 @@ services:
     routes:
       - https://replace-this-name.astrict.app/api
     public: false
+    # Stops after 15 idle minutes; the next request starts it again.
+    # Set to false if the API must answer instantly or runs background work.
+    scale_to_zero: true
     # Add the exact SQL and object-storage credential folder paths from your project.
     # secrets:
     #   - /your-project/sql/default
