@@ -6,7 +6,7 @@ A full-stack starting point for an Astrict project: FastAPI, PostgreSQL, S3-comp
 
 1. Create an Astrict project and clone its empty repository. See the [Astrict Git guide](https://docs.astrict.dev/git/).
 2. Copy the contents of this template into the project checkout **without its `.git` directory**. Keep the project's Git remote and `.astrict/project.json` if present.
-3. In `astrict.yaml`, replace both occurrences of `replace-this-name.astrict.app` with the same available app hostname. In the project's **Storage → Credentials**, copy the SQL and object-storage credential folder paths into the API service's `secrets` list. Use Development values when running locally.
+3. In `astrict.yaml`, replace every occurrence of `replace-this-name.astrict.app` with the same available app hostname. In the project's **Storage → Credentials**, copy the SQL and object-storage credential folder paths into the API service's `secrets` list, and the SQL path into those of `webhooks` and `events-retry`. Delete these two services if you do not need events. Use Development values when running locally.
 4. Sign in with `astrict --target prod login`, link the project if necessary with `astrict --target prod link --project <project>`, then run:
 
    ```sh
@@ -18,7 +18,7 @@ Open the local URL printed by the CLI. The API health endpoint is `/api/health` 
 
 ## Access and users
 
-Both routes in `astrict.yaml` are private. The backend trusts `X-Astrict-*` headers only because the Astrict gateway strips client-supplied values and injects verified identity. **Do not expose the API directly to untrusted clients.** If you run Uvicorn directly, the headers can be forged; use that only for isolated development.
+The `web` and `api` routes in `astrict.yaml` are private; only `/hooks` is public, and it runs a separate app (`app.webhooks`) without the API's routes. The backend trusts `X-Astrict-*` headers only because the Astrict gateway strips client-supplied values and injects verified identity. **Do not expose the API directly to untrusted clients.** If you run Uvicorn directly, the headers can be forged; use that only for isolated development.
 
 `GET /api/me` returns the signed-in user's verified `user_id`, display `name`, and Astrict avatar values. The server finds the caller in the project's workload member directory; it never exposes the workload token or other members. The response has `Cache-Control: no-store`. `profile_status` is `available` when the member profile was found, `not_found` when the caller has no explicit project-member record, and `unavailable` when the directory cannot be reached or the bounded lookup cannot finish. In the latter two cases, the verified user ID is still returned and the profile fields are null. The lookup uses at most 20 pages of 100 members and a five-second total timeout; very large projects should replace it with a direct profile API if one becomes available. It does not return email because the workload directory does not supply it.
 
@@ -42,9 +42,45 @@ Project membership is shared across the project's environments: an authorized ac
 
 ## Develop
 
-Python 3.12 and Bun 1.3.4 are used by the template. In `backend/`, create a Python environment and install `requirements-dev.txt`, then run `python -m pytest`. To run the API outside the gateway, use `uvicorn app.main:app --reload` only in an isolated environment. In `frontend/`, run `bun install --frozen-lockfile`, `bun run dev`, and `bun run build`. Add shadcn-vue components with `bunx --bun shadcn-vue@latest add <component>`.
+Python 3.12 and Bun 1.3.4 are used by the template. In `backend/`, create a Python environment and install `requirements-dev.txt`, then run `python -m pytest`. The event tests need a throwaway PostgreSQL in `TEST_DATABASE_URL`, whose `events` table they empty, and are skipped without it. To run the API outside the gateway, use `uvicorn app.main:app --reload` only in an isolated environment. In `frontend/`, run `bun install --frozen-lockfile`, `bun run dev`, and `bun run build`. Add shadcn-vue components with `bunx --bun shadcn-vue@latest add <component>`.
 
 The frontend uses relative `/api/` URLs and same-origin cookies. Its Vite dev proxy targets `localhost:8000`; direct development requests do not provide a verified Astrict identity. Vite `VITE_*` settings are public build-time values: never put credentials there. Use service runtime secrets for the backend instead. The static build uses a pinned Bun version via npm because Astrict's static builder supplies Node.
+
+## Webhooks and events
+
+A webhook is a request to `/hooks/<source>`. The `webhooks` service checks its signature, stores it in the `events` table, answers `202` and then runs the handler. Repeated deliveries with the same ID are stored once.
+
+| Source | URL | Secret |
+| --- | --- | --- |
+| GitHub (content type `application/json`) | `/hooks/github` | `WEBHOOK_SECRET_GITHUB` |
+| Stripe | `/hooks/stripe` | `WEBHOOK_SECRET_STRIPE` |
+| [Standard Webhooks](https://www.standardwebhooks.com), such as your own systems | `/hooks/standard` | `WEBHOOK_SECRET_STANDARD` (base64) |
+
+Store the secrets in an Astrict folder and import it in the `webhooks` service. A source without a secret answers `503`. Add other senders in `app/services/webhooks.py`.
+
+Handle an event in `app/services/event_handlers.py`. The type is the source plus the sender's own type:
+
+```python
+@on("stripe.invoice.paid")
+def invoice_paid(event):
+    with event.transaction() as db:  # Commits your change and "done" together.
+        db.execute("UPDATE orders SET paid = true WHERE invoice_id = %s", (event.payload["data"]["object"]["id"],))
+```
+
+Emit your own events in the same transaction as the change they describe, then process them after the response (`background` is FastAPI's `BackgroundTasks`):
+
+```python
+with session() as db:
+    db.execute("INSERT INTO orders ...")
+    emit(db, "order.created", {"order_id": order_id})
+background.add_task(process_soon)
+```
+
+- **Handlers can run more than once and in any order.** Make them repeatable, and use `event.id` as the idempotency key for other APIs. A handler must finish within 10 minutes. Make slow calls before opening `event.transaction()`.
+- A handler that raises is retried up to 8 times over about 2 hours; the `events-retry` cron job runs due retries every 5 minutes. After that the event stays `failed` with its `last_error`. Run it again with `UPDATE events SET status = 'pending', attempts = 0, available_at = now(), finished_at = NULL WHERE id = ...`.
+- Each container processes its own events one at a time. For steady or slow work, enable the `events-worker` service in `astrict.yaml`. It is always on.
+- Payloads are stored in PostgreSQL and deleted 30 days after they are done.
+- A sleeping service holds the webhook while it starts. Set `scale_to_zero: false` on `webhooks` for a sender that gives up within a few seconds or never retries.
 
 ## Storage and logs
 
