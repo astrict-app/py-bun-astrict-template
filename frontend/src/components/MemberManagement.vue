@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { addPerson, cancelInvitation, getInvitations, getMembershipCapabilities } from '@/lib/membership'
 import type { Invitation, MembershipCapabilities, MembershipResult } from '@/lib/membership'
 
@@ -12,7 +14,7 @@ const email = ref('')
 const organization = ref(false)
 const invitations = ref<Invitation[]>([])
 const listState = ref<'loading' | 'ready' | 'error'>('loading')
-const inviteInput = ref<HTMLInputElement | null>(null)
+const inviteInput = ref<InstanceType<typeof Input> | null>(null)
 const nextOffset = ref<number | null>(null)
 const loading = ref(true)
 const busy = ref(false)
@@ -100,10 +102,10 @@ onMounted(load)
 </script>
 
 <template>
-  <section class="border-t border-border py-10" aria-labelledby="people-heading" :aria-busy="loading || busy">
+  <section class="border-t border-border pt-6" aria-labelledby="people-heading" :aria-busy="loading || busy">
     <div class="flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h2 id="people-heading" class="text-2xl font-semibold tracking-tight">People</h2>
+        <h2 id="people-heading" class="text-xl font-semibold">People</h2>
         <p class="mt-2 max-w-prose text-sm leading-6 text-muted-foreground">Give colleagues and guests access to your app.</p>
       </div>
       <Button variant="outline" :aria-disabled="busy || loading" @click="!busy && !loading && load()">{{ loading ? 'Refreshing…' : 'Refresh' }}</Button>
@@ -113,17 +115,17 @@ onMounted(load)
     <template v-if="!loading && canManage">
       <form class="mt-7 grid max-w-2xl gap-4" @submit.prevent="submit">
         <div v-if="capabilities?.can_manage_project_members && capabilities.can_invite_organization_members" class="grid gap-2">
-          <label for="membership-scope" class="text-sm font-medium">Access to grant</label>
-          <select id="membership-scope" v-model="organization" :disabled="busy" class="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-ring" @change="changeScope">
+          <Label for="membership-scope">Access to grant</Label>
+          <select id="membership-scope" v-model="organization" :disabled="busy" class="min-h-11 w-full rounded-md border border-input bg-background px-3 text-base sm:text-sm" @change="changeScope">
             <option :value="false">This app — colleague or external guest</option>
             <option :value="true">Organization — new internal colleague</option>
           </select>
         </div>
         <p class="max-w-prose text-sm leading-6 text-muted-foreground">{{ organization ? 'Organization membership starts after acceptance. Add the person to the app separately when their membership is active.' : 'Existing Astrict accounts are added immediately. New people receive an invitation by email.' }}</p>
         <div class="grid gap-2">
-          <label for="invite-email" class="text-sm font-medium">Email address</label>
+          <Label for="invite-email">Email address</Label>
           <div class="flex flex-col gap-3 sm:flex-row">
-            <input id="invite-email" ref="inviteInput" v-model="email" type="email" autocomplete="email" required maxlength="320" :disabled="busy" class="min-h-11 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-ring" aria-describedby="invite-help" />
+            <Input id="invite-email" ref="inviteInput" v-model="email" type="email" autocomplete="email" required maxlength="320" :disabled="busy" class="sm:flex-1" aria-describedby="invite-help" />
             <Button type="submit" :disabled="busy || !email.trim()">{{ busy ? 'Working…' : organization ? 'Send invitation' : 'Add or invite person' }}</Button>
           </div>
           <p id="invite-help" class="text-sm text-muted-foreground">Application roles are assigned separately after membership is active.</p>
@@ -146,7 +148,7 @@ onMounted(load)
         <Button v-if="nextOffset !== null" class="mt-4" variant="outline" :disabled="busy" @click="more">Show more</Button>
       </div>
     </template>
-    <p v-if="error" class="mt-5 max-w-prose text-sm leading-6 text-destructive" role="alert">{{ error }} <button v-if="!capabilities" type="button" class="underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring" @click="load">Try again</button></p>
+    <p v-if="error" class="mt-5 max-w-prose text-sm leading-6 text-destructive" role="alert">{{ error }} <button v-if="!capabilities" type="button" class="cursor-pointer underline underline-offset-2" @click="load">Try again</button></p>
     <p v-if="notice" class="mt-5 max-w-prose text-sm leading-6" role="status">{{ notice }}</p>
   </section>
 </template>
