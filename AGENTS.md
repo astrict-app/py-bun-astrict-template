@@ -8,5 +8,6 @@ Read `README.md` before making changes. This template contains a FastAPI API (`b
 - The frontend is private and requires sign-in. Always place the signed-in user's avatar in a logical, visible location, such as an app header or account menu. Use `useCurrentUser()` and `UserAvatar`; keep a graceful fallback when profile details are unavailable.
 - Put webhook senders in `app/services/webhooks.py` and event handlers in `app/services/event_handlers.py`. Always verify the signature. Never add private routes to `app/webhooks.py`: it is public. Handlers must be safe to run twice; emit events in the same transaction as the change they describe.
 - Never put secrets in frontend code, Vite variables, logs, Git, or Docker build arguments. Keep images environment-neutral.
+- Every process calls `errors.configure()` (`app/infrastructure/errors.py`) first; use `hide_messages=True` where it handles data from outside. Log with `logger.error` only what someone must look at: it becomes an error in the Logs tab. Never put customer data in exception or log messages.
 - Use additive, rollback-compatible database migrations. Never edit an applied migration.
 - Run `python -m pytest` in `backend`, `bun run build` in `frontend`, and `astrict validate --offline` at the root. Run connected tests against a dedicated Development project when possible.

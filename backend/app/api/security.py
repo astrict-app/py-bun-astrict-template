@@ -3,6 +3,7 @@ from urllib.parse import urlsplit
 
 from fastapi import Depends, HTTPException, Request
 from app.domain.identity import Identity
+from app.infrastructure import errors
 from app.services import access
 
 
@@ -14,6 +15,7 @@ def current_user(request: Request) -> Identity:
         user_id = UUID(request.headers.get("x-astrict-user-id", ""))
     except ValueError:
         raise HTTPException(401, "Invalid Astrict identity") from None
+    errors.identify(user_id)
     return Identity(user_id, request.headers.get("x-astrict-user-assertion"))
 
 

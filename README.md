@@ -88,6 +88,16 @@ background.add_task(process_soon)
 
 `app.infrastructure.storage` uses `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET` and the standard AWS credential variables. It is a server-side building block, not a public file API: authorize each operation and generate or validate keys on the server. The basic `get` helper reads a whole object into memory; stream large objects instead. Logs go to stdout for Astrict to collect. Do not log tokens, headers, request bodies or private data.
 
+## Errors
+
+Errors show up in the project's Logs tab, grouped and counted. Nothing needs to be set up: Astrict puts `SENTRY_DSN` in every deployed service. Without it, such as in local development, nothing is sent.
+
+- Reported: requests and jobs that crash, everything logged with `logger.error` or `logger.exception`, and errors in the browser that nothing catches (through `POST /api/errors`).
+- An event is reported when its last attempt failed, not at every retry.
+- Use `errors.report(error)` for an exception your code handles but you want to know about.
+- Every new process calls `errors.configure()` from `app.infrastructure.errors` before anything else. Pass `hide_messages=True` when it works on data from outside, as the webhook and event processes do: their reports hold the kind of error and its place, and the message stays in `events.last_error`.
+- Request bodies, headers, cookies, query strings and variable values are never sent. Do not put customer data in your own error messages.
+
 ## Layout
 
 - `backend/app/api`: routes, identity, origin and permission dependencies.
