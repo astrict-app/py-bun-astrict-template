@@ -12,6 +12,7 @@ import threading
 
 import psycopg
 
+from app.infrastructure import errors
 from app.migrate import run as migrate
 from app.services.events import CHANNEL, clean_up, drain
 
@@ -48,6 +49,8 @@ def forever(stop):
 
 
 def main(arguments):
+    # Payloads are customer data, and exceptions often quote what they choke on.
+    errors.configure(hide_messages=True)
     # Finish the current event on a stop signal instead of losing it.
     stop = threading.Event()
     signal.signal(signal.SIGTERM, lambda *_: stop.set())

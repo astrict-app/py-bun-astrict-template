@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.api.security import current_user, require, same_origin
 from app.domain.identity import Identity
+from app.infrastructure import errors
 from app.services.access import assign_role
 from app.services.current_user import CurrentUser, get_current_user
 from app.services import membership
@@ -21,6 +22,27 @@ def health():
 async def me(response: Response, user: Identity = Depends(current_user)):
     response.headers["Cache-Control"] = "no-store"
     return await get_current_user(user)
+
+
+class BrowserFrame(BaseModel):
+    filename: str = Field(max_length=200)
+    function: str = Field(max_length=200)
+    lineno: int = Field(ge=0)
+
+
+class BrowserError(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    message: str = Field(max_length=500)
+    stack: list[BrowserFrame] = Field(max_length=30)
+    path: str = Field(max_length=200, pattern=r"^/[^?#]*$")
+
+
+@router.post("/errors", status_code=204, dependencies=[Depends(same_origin), Depends(current_user)])
+def browser_error(body: BrowserError):
+    """Errors in the frontend, from frontend/src/lib/errors.ts."""
+
+    stack = [frame.model_dump() for frame in body.stack]
+    errors.report_browser(body.name, body.message, stack, body.path)
 
 
 class RoleAssignment(BaseModel):

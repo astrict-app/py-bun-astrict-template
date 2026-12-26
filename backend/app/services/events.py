@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 
 from psycopg.types.json import Jsonb
 
+from app.infrastructure import errors
 from app.infrastructure.database import session
 
 logger = logging.getLogger("events")
@@ -125,12 +126,14 @@ def _claim():
     types = list(_handlers)
     with session() as db:
         # The process died during the last attempt, so nothing recorded it.
-        db.execute(
+        abandoned = db.execute(
             "UPDATE events SET status = 'failed', finished_at = now(),"
             " last_error = 'Process stopped or lease expired during the last attempt'"
             " WHERE status = 'processing' AND available_at <= now() AND attempts >= %s",
             (MAX_ATTEMPTS,),
-        )
+        ).rowcount
+        if abandoned:
+            logger.error("event.abandoned count=%d", abandoned)
         # Only types this release handles: during a rolling update the old
         # release must leave new event types for the new one.
         row = db.execute(
@@ -157,9 +160,15 @@ def _run(event):
         logger.warning("event.lease_lost id=%s type=%s", event.id, event.type)
     except Exception as error:
         # The message may hold customer data: keep it in the table, not in logs.
-        logger.error(
+        # Most failures pass at the next attempt, so only the last is reported.
+        last = event.attempts >= MAX_ATTEMPTS
+        if last:
+            errors.report(error)
+        logger.log(
+            logging.ERROR if last else logging.WARNING,
             "event.failed id=%s type=%s attempt=%d error=%s",
             event.id, event.type, event.attempts, type(error).__name__,
+            extra={"reported": True},
         )
         _fail(event, error)
     else:

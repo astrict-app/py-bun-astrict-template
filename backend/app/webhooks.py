@@ -14,6 +14,7 @@ import psycopg
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
 from starlette.concurrency import run_in_threadpool
 
+from app.infrastructure import errors
 from app.infrastructure.database import session
 from app.migrate import run as migrate
 from app.services.events import emit, process_soon
@@ -21,6 +22,8 @@ from app.services.webhooks import SOURCES, Malformed, Rejected
 
 logging.basicConfig(level=logging.INFO, stream=sys.stdout, format="%(levelname)s %(name)s %(message)s")
 logger = logging.getLogger("webhooks")
+# Payloads are customer data, and exceptions often quote what they choke on.
+errors.configure(hide_messages=True)
 
 MAX_BODY_BYTES = 5 * 1024 * 1024
 
