@@ -1,0 +1,42 @@
+/* The look of the app. Change these values and every component follows.
+   `astrict design` explains how to choose them. Brand colors go in brand.css. */
+:root {
+  /* Color. Text on each surface is at least 4.5:1; --input and --ring 3:1. */
+  --background: oklch(.99 .002 250);
+  --foreground: oklch(.22 .015 250);
+  --card: var(--background);
+  --card-foreground: var(--foreground);
+  --popover: var(--background);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(.32 .03 250);
+  --primary-foreground: oklch(.99 0 0);
+  --link: oklch(.4 .08 250);
+  --highlight: oklch(.82 .13 85);
+  --highlight-foreground: oklch(.25 .03 85);
+  --secondary: oklch(.955 .005 250);
+  --secondary-foreground: oklch(.25 .015 250);
+  --muted: oklch(.955 .005 250);
+  --muted-foreground: oklch(.46 .015 250);
+  --accent: oklch(.93 .012 250);
+  --accent-foreground: oklch(.25 .02 250);
+  --border: oklch(.89 .008 250);
+  --input: oklch(.6 .015 250);
+  --ring: oklch(.45 .08 250);
+
+  /* Status colors mean a status and nothing else. Always add a word or icon. */
+  --destructive: oklch(.5 .18 27);
+  --destructive-foreground: oklch(.99 0 0);
+  --warning: oklch(.48 .1 65);
+  --warning-surface: oklch(.95 .045 80);
+  --success: oklch(.44 .09 155);
+  --success-surface: oklch(.95 .035 155);
+
+  /* Type. Install a font with the app, for example
+     `bun add @fontsource-variable/<name>`, import it in main.ts and name it here. */
+  --font-body: ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-body);
+
+  /* Shape and motion. */
+  --radius: .5rem;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+}

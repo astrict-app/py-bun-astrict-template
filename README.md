@@ -22,7 +22,7 @@ The `web` and `api` routes in `astrict.yaml` are private; only `/hooks` is publi
 
 `GET /api/me` returns the signed-in user's verified `user_id`, display `name`, and Astrict avatar values. The server finds the caller in the project's workload member directory; it never exposes the workload token or other members. The response has `Cache-Control: no-store`. `profile_status` is `available` when the member profile was found, `not_found` when the caller has no explicit project-member record, and `unavailable` when the directory cannot be reached or the bounded lookup cannot finish. In the latter two cases, the verified user ID is still returned and the profile fields are null. The lookup uses at most 20 pages of 100 members and a five-second total timeout; very large projects should replace it with a direct profile API if one becomes available. It does not return email because the workload directory does not supply it.
 
-In Vue, call `getCurrentUser()` from `src/lib/current-user.ts`, or use `useCurrentUser()` to load and refresh it from a component. `UserAvatar.vue` renders Astrict's generated avatar from the returned subject and ink, falling back to a generic icon if profile details are unavailable. The starter shows it in the header. Keep an avatar in a logical place in your app: its frontend requires Astrict sign-in.
+In Vue, call `getCurrentUser()` from `src/lib/current-user.ts`, or use `useCurrentUser()` to load and refresh it from a component. `UserAvatar.vue` renders Astrict's generated avatar from the returned subject and ink, falling back to a generic icon if profile details are unavailable. `AppHeader.vue` shows it, with room for a logo and navigation. Keep an avatar in a logical place in your app: its frontend requires Astrict sign-in.
 
 `access.yaml` defines `app.users.manage`, an admin role, and an assignable member role. On deployment Astrict activates this catalog. To test it in Development, publish the catalog as described in [app permissions](https://docs.astrict.dev/access/app-permissions), and assign the admin role to your test user. `POST /api/users/roles` assigns a permitted role to an **existing project member**, with an acting-user assertion. It does not invite users or grant project entry. Missing identity, permission, assertion, or an unavailable authorization service fails closed. The API rejects cross-origin browser writes; keep state-changing endpoints behind that check.
 
@@ -45,6 +45,15 @@ Project membership is shared across the project's environments: an authorized ac
 Python 3.12 and Bun 1.3.4 are used by the template. In `backend/`, create a Python environment and install `requirements-dev.txt`, then run `python -m pytest`. The event tests need a throwaway PostgreSQL in `TEST_DATABASE_URL`, whose `events` table they empty, and are skipped without it. To run the API outside the gateway, use `uvicorn app.main:app --reload` only in an isolated environment. In `frontend/`, run `bun install --frozen-lockfile`, `bun run dev`, and `bun run build`. Add shadcn-vue components with `bunx --bun shadcn-vue@latest add <component>`.
 
 The frontend uses relative `/api/` URLs and same-origin cookies. Its Vite dev proxy targets `localhost:8000`; direct development requests do not provide a verified Astrict identity. Vite `VITE_*` settings are public build-time values: never put credentials there. Use service runtime secrets for the backend instead. The static build uses a pinned Bun version via npm because Astrict's static builder supplies Node.
+
+### Design
+
+Run `astrict design` before you build a page: it is a short guide that starts from your organization's brand. `frontend/src/App.vue` is only an example.
+
+- `src/tokens.css` holds the look: colors, type, corners and easing. Components take everything from it.
+- `src/brand.css` overrides the colors with your organization's. Fill it with `astrict brand tokens --out src/brand.css`, run in `frontend/`, and get logos and the favicon with `astrict brand pull`.
+- `src/components/ui` has Button, Input, Label, Badge, Table, Dialog and Skeleton. `StateMessage` is for empty and failed states and `AppHeader` for the page header. They cover keyboard focus, phone sizes and reduced motion.
+- Install fonts with the app, for example `bun add @fontsource-variable/<name>`, and name them in `tokens.css`.
 
 ## Webhooks and events
 
