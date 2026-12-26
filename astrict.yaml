@@ -26,3 +26,36 @@ services:
     # secrets:
     #   - /your-project/sql/default
     #   - /your-project/object-storage/default
+  # Receives webhooks at /hooks/github, /hooks/stripe and /hooks/standard.
+  # Public, because senders cannot sign in: every request's signature is checked.
+  webhooks:
+    kind: web
+    from: api
+    command: [sh, -c, "exec uvicorn app.webhooks:app --host 0.0.0.0 --port ${PORT:-8000} --no-access-log"]
+    port: 8000
+    health: /hooks/health
+    routes:
+      - https://replace-this-name.astrict.app/hooks
+    public: true
+    # A webhook wakes the service and is held until it is ready. Set to false
+    # for senders that give up within a few seconds or never retry.
+    scale_to_zero: true
+    # secrets:
+    #   - /your-project/sql/default
+    #   - /your-project/webhooks    # WEBHOOK_SECRET_GITHUB, WEBHOOK_SECRET_STRIPE, ...
+  # Retries failed or interrupted events. Needs the secrets your handlers use.
+  events-retry:
+    kind: cron
+    from: api
+    schedule: "*/5 * * * *"
+    command: [python, -m, app.run_events, --once]
+    timeout: 15m
+    # secrets:
+    #   - /your-project/sql/default
+  # Optional and always on: processes events at once, for steady or slow work.
+  # events-worker:
+  #   kind: worker
+  #   from: api
+  #   command: [python, -m, app.run_events]
+  #   secrets:
+  #     - /your-project/sql/default
